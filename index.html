@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sensi Xit - FFHAX</title>
+    <style>
+        :root {
+            --azul-neon: #00d2ff;
+            --azul-escuro: #0a192f;
+            --azul-card: #112240;
+            --glow: 0 0 15px rgba(0, 210, 255, 0.6);
+        }
+
+        body {
+            background-color: var(--azul-escuro);
+            color: white;
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        .panel {
+            background: var(--azul-card);
+            width: 90%;
+            max-width: 450px;
+            padding: 25px;
+            border-radius: 20px;
+            border: 2px solid var(--azul-neon);
+            box-shadow: var(--glow);
+            text-align: center;
+        }
+
+        h1 {
+            color: var(--azul-neon);
+            text-shadow: var(--glow);
+            font-size: 2rem;
+            margin-top: 0;
+        }
+
+        .marcas-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .marca-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid #334466;
+            color: #ccc;
+            padding: 12px 5px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: 0.3s;
+        }
+
+        .marca-btn:hover {
+            border-color: var(--azul-neon);
+            color: white;
+        }
+
+        .marca-btn.selected {
+            background: var(--azul-neon);
+            color: var(--azul-escuro);
+            font-weight: bold;
+            box-shadow: var(--glow);
+            border-color: white;
+        }
+
+        #injetar-btn {
+            background: transparent;
+            border: 2px solid var(--azul-neon);
+            color: var(--azul-neon);
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: 0.4s;
+            margin-top: 10px;
+        }
+
+        #injetar-btn:hover:not(:disabled) {
+            background: var(--azul-neon);
+            color: var(--azul-escuro);
+            box-shadow: var(--glow);
+        }
+
+        #injetar-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            border-color: #555;
+            color: #555;
+        }
+
+        /* Barra de Progresso */
+        .loading-box {
+            display: none;
+            margin-top: 25px;
+        }
+
+        .progress-bg {
+            background: #05101f;
+            height: 25px;
+            width: 100%;
+            border-radius: 15px;
+            border: 1px solid #1e3a5f;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #0072ff, #00d2ff);
+            box-shadow: 0 0 10px #00d2ff;
+            transition: width 0.1s linear;
+        }
+
+        /* Card de Resultado */
+        #resultado {
+            display: none;
+            background: rgba(0, 210, 255, 0.1);
+            border: 1px dashed var(--azul-neon);
+            margin-top: 25px;
+            padding: 15px;
+            border-radius: 15px;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .sensi-item {
+            display: flex;
+            justify-content: space-between;
+            margin: 8px 0;
+            font-size: 1.1rem;
+            border-bottom: 1px solid #1e3a5f;
+            padding-bottom: 5px;
+        }
+
+        .valor { color: var(--azul-neon); font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="panel">
+    <h1>🧵Sensi Xit🧵</h1>
+    <p style="color: #8892b0;">Selecione a marca do seu dispositivo:</p>
+
+    <div class="marcas-container">
+        <button class="marca-btn" onclick="selecionar('Samsung')">Samsung</button>
+        <button class="marca-btn" onclick="selecionar('Xiaomi')">Xiaomi</button>
+        <button class="marca-btn" onclick="selecionar('Motorola')">Motorola</button>
+        <button class="marca-btn" onclick="selecionar('iPhone')">iPhone</button>
+        <button class="marca-btn" onclick="selecionar('Infinix')">Infinix</button>
+        <button class="marca-btn" onclick="selecionar('Outros')">Outros</button>
+    </div>
+
+    <button id="injetar-btn" onclick="iniciarInjecao()">Injetar Sensi</button>
+
+    <div class="loading-box" id="loading-box">
+        <span id="percent-text">0%</span>
+        <div class="progress-bg">
+            <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        <p style="font-size: 0.8rem; color: #64ffda; margin-top: 5px;">Buscando melhores scripts...</p>
+    </div>
+
+    <div id="resultado">
+        <h3 style="margin-top: 0;">✅ SENSI GERADA!</h3>
+        <div id="sensi-dados"></div>
+        <p style="font-size: 0.7rem; color: #8892b0; margin-top: 10px;">Aplique as configurações e reinicie o jogo.</p>
+    </div>
+</div>
+
+<script>
+    let marcaSelecionada = "";
+
+    function selecionar(marca) {
+        marcaSelecionada = marca;
+        // Resetar botões
+        document.querySelectorAll('.marca-btn').forEach(btn => btn.classList.remove('selected'));
+        // Marcar o selecionado
+        event.target.classList.add('selected');
+        // Esconder resultados anteriores
+        document.getElementById('resultado').style.display = 'none';
+        document.getElementById('loading-box').style.display = 'none';
+    }
+
+    function iniciarInjecao() {
+        if (!marcaSelecionada) {
+            alert("⚠️ Escolha uma marca primeiro!");
+            return;
+        }
+
+        const btn = document.getElementById('injetar-btn');
+        const loadingBox = document.getElementById('loading-box');
+        const fill = document.getElementById('progress-fill');
+        const text = document.getElementById('percent-text');
+        const result = document.getElementById('resultado');
+
+        btn.disabled = true;
+        result.style.display = 'none';
+        loadingBox.style.display = 'block';
+
+        let progresso = 0;
+        let tempo = Math.floor(Math.random() * 50) + 30; // Velocidade aleatória
+
+        const intervalo = setInterval(() => {
+            progresso++;
+            fill.style.width = progresso + "%";
+            text.innerText = "Injetando na marca " + marcaSelecionada + ": " + progresso + "%";
+
+            if (progresso >= 100) {
+                clearInterval(intervalo);
+                gerarSensi();
+                loadingBox.style.display = 'none';
+                result.style.display = 'block';
+                btn.disabled = false;
+            }
+        }, tempo);
+    }
+
+    function gerarSensi() {
+        const dados = document.getElementById('sensi-dados');
+        
+        // Lógica de Sensi por marca
+        let geral, red, m2, m4, dpi;
+
+        if(marcaSelecionada === 'iPhone') {
+            geral = "95"; red = "100"; m2 = "98"; m4 = "100"; dpi = "Padrão";
+        } else if(marcaSelecionada === 'Samsung') {
+            geral = "92"; red = "95"; m2 = "90"; m4 = "88"; dpi = "610";
+        } else {
+            geral = Math.floor(Math.random() * 10) + 85;
+            red = Math.floor(Math.random() * 10) + 90;
+            m2 = Math.floor(Math.random() * 10) + 88;
+            m4 = Math.floor(Math.random() * 10) + 92;
+            dpi = Math.floor(Math.random() * 300) + 400;
+        }
+
+        dados.innerHTML = `
+            <div class="sensi-item"><span>Geral:</span> <span class="valor">${geral}</span></div>
+            <div class="sensi-item"><span>Red Dot:</span> <span class="valor">${red}</span></div>
+            <div class="sensi-item"><span>Mira 2x:</span> <span class="valor">${m2}</span></div>
+            <div class="sensi-item"><span>Mira 4x:</span> <span class="valor">${m4}</span></div>
+            <div class="sensi-item"><span>DPI:</span> <span class="valor">${dpi}</span></div>
+        `;
+    }
+</script>
+
+</body>
+</html>
